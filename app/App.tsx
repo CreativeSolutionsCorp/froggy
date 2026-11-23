@@ -3,7 +3,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import LinearGradient from 'expo-linear-gradient';
+import Svg, { Circle, Path, g } from 'react-native-svg';
 import {
   Alert,
   Button,
@@ -41,6 +42,73 @@ const defaultSettings: Settings = {
   maxDailyLoss: 2000,
   serverUrl: '',
   refreshInterval: 15,
+};
+
+// Color constants
+const NAVY = '#0F1C2E';
+const NAVY_CARD = '#16263D';
+const TEXT_PRIMARY = '#F2F2F0';
+const TEXT_SECONDARY = '#8A9BB0';
+const ACCENT_GOLD = '#D4AF37';
+const ACCENT_GOLD_DARKER = '#B8962F';
+const POSITIVE_GREEN = '#3DDC97';
+const NEGATIVE_RED = '#FF6B6B';
+const TAB_INACTIVE = '#4A5568';
+
+// Background mark SVG component - simplified "MC" candlestick mark
+const BackgroundMark = () => {
+  return (
+    <Svg
+      width={200}
+      height={200}
+      style={{ position: 'absolute', bottom: -50, right: -50, opacity: 0.08, pointerEvents: 'none' }}
+    >
+      <Path
+        d="M10 10v8h20v-8zM30 10v12h20v-12zM50 10v4h20v-4z"
+        fill={ACCENT_GOLD}
+        opacity={0.08}
+      />
+    </Svg>
+  );
+};
+
+// Indeterminate circular progress ring for Analyze Data
+const AnalyzingProgress = ({ spinning }) => {
+  const angle = useValue(0);
+
+  useEffect(() => {
+    if (spinning) {
+      const tick = () => {
+        angle.current = (angle.current + 6) % 360;
+        useTiming(angle, { duration: 16 }, tick);
+      };
+      tick();
+    }
+  }, [spinning]);
+
+  if (!spinning) return null;
+
+  return (
+    <Svg width={80} height={80} viewBox="0 0 80 80">
+      <Circle
+        cx={40}
+        cy={40}
+        r={32}
+        stroke={ACCENT_GOLD}
+        strokeWidth={4}
+        strokeLinecap="round"
+      />
+      <Circle
+        cx={40}
+        cy={40}
+        r={30}
+        stroke="blue"
+        strokeWidth={4}
+        strokeLinecap="round"
+        style={{ strokeDasharray: 188, strokeDashoffset: 188 - (angle.current * 188 / 360) }}
+      />
+    </Svg>
+  );
 };
 
 const SETTINGS_KEY = 'market-coach-settings';
@@ -538,11 +606,11 @@ export default function App(): React.ReactElement {
       <StatusBar style="dark" />
       <NavigationContainer>
         <Tab.Navigator>
-          <Tab.Screen name="Briefing" component={BriefingScreen} />
-          <Tab.Screen name="Live" component={LiveScreen} />
-          <Tab.Screen name="Watchlist" component={WatchlistScreen} />
+          <Tab.Screen name="Analyze Data" component={BriefingScreen} />
+          <Tab.Screen name="Reports" component={LiveScreen} />
+          <Tab.Screen name="My Picks" component={WatchlistScreen} />
           <Tab.Screen name="Settings" component={SettingsScreen} />
-          <Tab.Screen name="Camera" component={CameraScreen} />
+          <Tab.Screen name="My Coach" component={CameraScreen} />
         </Tab.Navigator>
       </NavigationContainer>
     </>
@@ -553,16 +621,17 @@ const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
     padding: 16,
-    backgroundColor: '#f5f7fb',
+    backgroundColor: NAVY,
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
+    color: TEXT_PRIMARY,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#475569',
+    color: TEXT_SECONDARY,
     marginBottom: 12,
   },
   inputRow: {
@@ -572,10 +641,11 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#374151',
     borderRadius: 8,
     paddingHorizontal: 12,
-    backgroundColor: '#fff',
+    backgroundColor: NAVY_CARD,
+    color: TEXT_PRIMARY,
     marginBottom: 12,
     minHeight: 44,
   },
@@ -587,30 +657,34 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    backgroundColor: NAVY_CARD,
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cardTitle: {
     fontSize: 18,
     fontWeight: '700',
+    color: TEXT_PRIMARY,
     marginBottom: 4,
   },
   cardMeta: {
-    color: '#64748b',
+    color: TEXT_SECONDARY,
     marginBottom: 8,
   },
   divider: {
     height: 1,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#374151',
     marginVertical: 8,
   },
   disclaimer: {
     marginTop: 12,
     fontWeight: '600',
-    color: '#0f172a',
+    color: '#6b7280',
   },
   setupBlock: {
     marginBottom: 8,
@@ -620,24 +694,24 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   empty: {
-    color: '#64748b',
+    color: TEXT_SECONDARY,
   },
   alert: {
-    color: '#b91c1c',
+    color: '#ef4444',
     backgroundColor: '#fee2e2',
     padding: 10,
     borderRadius: 8,
     marginVertical: 8,
   },
   ok: {
-    color: '#166534',
-    backgroundColor: '#dcfce7',
+    color: '#059669',
+    backgroundColor: '#d1fae5',
     padding: 10,
     borderRadius: 8,
     marginVertical: 8,
   },
   error: {
-    color: '#b91c1c',
+    color: '#ef4444',
     marginTop: 8,
   },
   row: {
@@ -653,11 +727,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: NAVY_CARD,
     padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderRadius: 12,
+    marginBottom: 12,
   },
   deleteText: {
     color: '#b91c1c',

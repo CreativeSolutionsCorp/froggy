@@ -1,3 +1,6 @@
+export const DEFAULT_SERVER_URL = 'https://froggy-1.onrender.com';
+export const DEFAULT_SHARED_APP_TOKEN = 'd142fb17f4c1cf7238e1c14481a3586f53de645992c7dc62';
+
 export function normalizeServerUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) {

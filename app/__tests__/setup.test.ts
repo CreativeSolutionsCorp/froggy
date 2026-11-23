@@ -1,4 +1,4 @@
-import { normalizeServerUrl } from '../server-config';
+import { DEFAULT_SERVER_URL, normalizeServerUrl } from '../server-config';
 import { isValidBriefingRecord, isValidBriefingResponse } from '../briefing';
 
 describe('Jest setup', () => {
@@ -12,6 +12,10 @@ describe('Jest setup', () => {
     expect(normalizeServerUrl(blocked)).toBe('');
     expect(normalizeServerUrl('example.com')).toBe('https://example.com');
     expect(normalizeServerUrl('https://api.example.com/')).toBe('https://api.example.com');
+  });
+
+  it('uses the configured default server URL', () => {
+    expect(normalizeServerUrl(DEFAULT_SERVER_URL)).toBe('https://froggy-1.onrender.com');
   });
 
   it('accepts only complete positive-valued briefings', () => {

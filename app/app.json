@@ -15,20 +15,9 @@
         "backgroundColor": "#071B64",
         "foregroundImage": "./assets/icon.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "android.permission.CAMERA"
-      ]
+      "predictiveBackGestureEnabled": false
     },
-    "plugins": [
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Allow Market Coach to capture an optional chart image",
-          "recordAudioAndroid": false
-        }
-      ]
-    ],
+    "plugins": [],
     "web": {
       "favicon": "./assets/favicon.png"
     },
